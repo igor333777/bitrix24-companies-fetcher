@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Список компаний из Битрикс24</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .controls {
+            padding: 20px 30px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-export {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-export:hover {
+            background: #218838;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            background: white;
+            padding: 10px 20px;
+            border-radius: 6px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #6c757d;
+            text-transform: uppercase;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 60px;
+            color: #6c757d;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            border: 1px solid #f5c6cb;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 250px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 6px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        thead {
+            background: #f8f9fa;
+            position: sticky;
+            top: 0;
+        }
+
+        th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            color: #495057;
+            border-bottom: 2px solid #dee2e6;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-primary {
+            background: #e7f3ff;
+            color: #0066cc;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px;
+            color: #6c757d;
+        }
+
+        .empty-state-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="container">
+            <div class="header">
+                <h1>📊 Список компаний из Битрикс24</h1>
+                <p>Получение данных через REST API</p>
+            </div>
+
+            <div class="controls">
+                <div class="search-box">
+                    <input 
+                        type="text" 
+                        v-model="searchQuery" 
+                        placeholder="🔍 Поиск по названию компании..."
+                    >
+                </div>
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-label">Всего компаний</div>
+                        <div class="stat-value">{{ totalCount }}</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Отображается</div>
+                        <div class="stat-value">{{ filteredCompanies.length }}</div>
+                    </div>
+                </div>
+                <div>
+                    <button 
+                        class="btn btn-primary" 
+                        @click="loadCompanies" 
+                        :disabled="loading"
+                    >
+                        {{ loading ? 'Загрузка...' : '🔄 Загрузить компании' }}
+                    </button>
+                    <button 
+                        class="btn btn-export" 
+                        @click="exportToCSV" 
+                        :disabled="companies.length === 0"
+                        style="margin-left: 10px;"
+                    >
+                        📥 Экспорт в CSV
+                    </button>
+                </div>
+            </div>
+
+            <div class="content">
+                <div v-if="error" class="error">
+                    <strong>Ошибка:</strong> {{ error }}
+                </div>
+
+                <div v-if="loading" class="loading">
+                    <div class="spinner"></div>
+                    <p>Загрузка компаний из Битрикс24...</p>
+                </div>
+
+                <div v-else-if="filteredCompanies.length === 0 && !loading" class="empty-state">
+                    <div class="empty-state-icon">📋</div>
+                    <h3>Нет данных для отображения</h3>
+                    <p>Нажмите кнопку "Загрузить компании" для получения данных</p>
+                </div>
+
+                <div v-else class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Название</th>
+                                <th>Тип</th>
+                                <th>Отрасль</th>
+                                <th>Сотрудники</th>
+                                <th>Выручка</th>
+                                <th>Телефон</th>
+                                <th>Email</th>
+                                <th>Сайт</th>
+                                <th>Дата создания</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="company in filteredCompanies" :key="company.ID">
+                                <td>{{ company.ID }}</td>
+                                <td><strong>{{ company.TITLE || '-' }}</strong></td>
+                                <td>
+                                    <span class="badge badge-primary" v-if="company.COMPANY_TYPE">
+                                        {{ company.COMPANY_TYPE }}
+                                    </span>
+                                    <span v-else>-</span>
+                                </td>
+                                <td>{{ company.INDUSTRY || '-' }}</td>
+                                <td>{{ company.EMPLOYEES || '-' }}</td>
+                                <td>
+                                    <span v-if="company.REVENUE">
+                                        {{ formatRevenue(company.REVENUE) }} {{ company.CURRENCY_ID || '' }}
+                                    </span>
+                                    <span v-else>-</span>
+                                </td>
+                                <td>
+                                    <span v-if="company.PHONE && company.PHONE.length > 0">
+                                        {{ company.PHONE[0].VALUE }}
+                                    </span>
+                                    <span v-else>-</span>
+                                </td>
+                                <td>
+                                    <span v-if="company.EMAIL && company.EMAIL.length > 0">
+                                        {{ company.EMAIL[0].VALUE }}
+                                    </span>
+                                    <span v-else>-</span>
+                                </td>
+                                <td>
+                                    <a v-if="company.WEB && company.WEB.length > 0" 
+                                       :href="company.WEB[0].VALUE" 
+                                       target="_blank">
+                                        {{ company.WEB[0].VALUE }}
+                                    </a>
+                                    <span v-else>-</span>
+                                </td>
+                                <td>{{ formatDate(company.DATE_CREATE) }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+
+        createApp({
+            data() {
+                return {
+                    companies: [],
+                    loading: false,
+                    error: null,
+                    searchQuery: ''
+                };
+            },
+            computed: {
+                filteredCompanies() {
+                    if (!this.searchQuery) {
+                        return this.companies;
+                    }
+                    const query = this.searchQuery.toLowerCase();
+                    return this.companies.filter(company => 
+                        company.TITLE && company.TITLE.toLowerCase().includes(query)
+                    );
+                },
+                totalCount() {
+                    return this.companies.length;
+                }
+            },
+            methods: {
+                async loadCompanies() {
+                    this.loading = true;
+                    this.error = null;
+                    
+                    try {
+                        const response = await fetch('/api/companies?limit=10000');
+                        const data = await response.json();
+                        
+                        if (data.success) {
+                            this.companies = data.companies;
+                            console.log(`Загружено ${data.count} компаний`);
+                        } else {
+                            throw new Error(data.error || 'Неизвестная ошибка');
+                        }
+                    } catch (error) {
+                        this.error = error.message;
+                        console.error('Ошибка:', error);
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+                formatDate(dateString) {
+                    if (!dateString) return '-';
+                    const date = new Date(dateString);
+                    return date.toLocaleDateString('ru-RU', {
+                        year: 'numeric',
+                        month: '2-digit',
+                        day: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                },
+                formatRevenue(revenue) {
+                    if (!revenue) return '-';
+                    return new Intl.NumberFormat('ru-RU').format(revenue);
+                },
+                exportToCSV() {
+                    if (this.companies.length === 0) return;
+                    
+                    const headers = ['ID', 'Название', 'Тип', 'Отрасль', 'Сотрудники', 'Выручка', 'Валюта', 'Телефон', 'Email', 'Сайт', 'Дата создания'];
+                    const rows = this.companies.map(company => [
+                        company.ID || '',
+                        company.TITLE || '',
+                        company.COMPANY_TYPE || '',
+                        company.INDUSTRY || '',
+                        company.EMPLOYEES || '',
+                        company.REVENUE || '',
+                        company.CURRENCY_ID || '',
+                        company.PHONE && company.PHONE.length > 0 ? company.PHONE[0].VALUE : '',
+                        company.EMAIL && company.EMAIL.length > 0 ? company.EMAIL[0].VALUE : '',
+                        company.WEB && company.WEB.length > 0 ? company.WEB[0].VALUE : '',
+                        company.DATE_CREATE || ''
+                    ]);
+                    
+                    const csvContent = [
+                        headers.join(','),
+                        ...rows.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+                    ].join('\n');
+                    
+                    const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
+                    const link = document.createElement('a');
+                    const url = URL.createObjectURL(blob);
+                    link.setAttribute('href', url);
+                    link.setAttribute('download', `bitrix24_companies_${new Date().toISOString().split('T')[0]}.csv`);
+                    link.style.visibility = 'hidden';
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                }
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
+
